@@ -127,10 +127,14 @@ don't reach for a second one.
 
 ## Constraints
 
-- Default to no comments. Add one only when the WHY is non-obvious — a
-  hidden constraint, a workaround for a specific bug, an invariant the
-  code alone can't convey. Never comment WHAT the code does; a
-  well-named component, hook, or variable already says that.
+- Comments follow the `code-comment-discipline` skill.
+- Code structure follows the `code-structure-discipline` skill.
+- Keep the favicon, apple-touch icon, and `og:*`/`twitter:*` metadata in
+  `apps/web/src/app/layout.tsx`. A route that exports its own
+  `openGraph` or `twitter` metadata replaces the layout's whole object,
+  so it repeats `images`. Assets come from `pnpm brand-assets`
+  (placeholders from Bootstrap step 4b); never hand-draw or hand-edit
+  them.
 - Never self-certify a task as done or run `git commit` for its changes —
   see Workflow step 3.
 - Never fake completeness. The packet's HONESTY section is binding: a

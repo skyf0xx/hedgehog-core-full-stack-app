@@ -68,8 +68,9 @@ Everything under this package's `workspace/`, copied to the repo root:
   plugin, no `tailwind.config.js`), hand-built ShadCN base (`components.json`,
   `cn()` util, CSS variable theme, light/dark toggle via an inline
   pre-hydration script + a client-side `ThemeToggle`), TanStack Query
-  provider at the root layout, `prettier-plugin-tailwindcss` scoped to
-  its own `.prettierrc.js`. Vitest wired for jsdom (`vitest.config.mts`
+  provider at the root layout, favicon, apple-touch icon, and share
+  image assets in `public/` with their `<head>` metadata (see step 4b),
+  `prettier-plugin-tailwindcss` scoped to its own `.prettierrc.js`. Vitest wired for jsdom (`vitest.config.mts`
   with the `@vitejs/plugin-react` plugin and the `@/*` -> `./src/*` alias
   apps/web/tsconfig.json already declares, `tsconfig.spec.json`,
   `src/test-setup.ts` loading `@testing-library/jest-dom`'s matchers),
@@ -178,6 +179,23 @@ should be fast and produce no lockfile changes. A lockfile diff here
 means the shipped `pnpm-lock.yaml` doesn't match `package.json` — that's
 a packaging bug in this package's `workspace/`, not something to patch
 locally (see **If verification fails**, below).
+
+### 4b. Brand the assets
+
+`apps/web/public/` lands with neutral placeholders: `favicon.svg`,
+`favicon.ico`, `apple-touch-icon.png`, and a 1200x630 `og-image.png`,
+all written by `tools/brand-assets.mjs`. `apps/web/src/app/layout.tsx`
+links them and carries the `og:*` and `twitter:*` tags. Regenerate them
+with the project's name and brand color from planning intake:
+
+```bash
+pnpm brand-assets --name "<project name>" --color "<brand hex>" --background "<contrast hex>"
+```
+
+Omit a flag the intake did not decide; its default stays. The share
+image carries the project name on the brand color from the first build
+onward. Set `NEXT_PUBLIC_SITE_URL` in `apps/web/.env.local` once the
+deploy origin is known.
 
 ### 5. Verify
 

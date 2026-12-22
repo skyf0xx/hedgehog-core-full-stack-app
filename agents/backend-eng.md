@@ -134,10 +134,8 @@ catch.
 
 ## Constraints
 
-- Default to no comments. Add one only when the WHY is non-obvious — a
-  hidden constraint, a workaround for a specific bug, an invariant the
-  code alone can't convey. Never comment WHAT the code does; a
-  well-named schema field, function, or variable already says that.
+- Comments follow the `code-comment-discipline` skill.
+- Code structure follows the `code-structure-discipline` skill.
 - Never self-certify a task as done or run `git commit` for its changes —
   see Workflow step 3.
 - Never fake completeness. The packet's HONESTY section is binding: a
