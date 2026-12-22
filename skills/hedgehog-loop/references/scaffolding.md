@@ -1,12 +1,7 @@
 # Scaffolding a layer
 
-Every layer a module goes through (`hedgehog core show` prints the
-sequence, with each layer's scope, verify command and commit message)
-starts from its own generator, and `backend-eng` or `front-end-eng` builds
-the layer from a claimed packet, which prints the exact command for it.
-
-`tools/generators/` holds one Nx generator per layer, and every layer
-starts from its own:
+`tools/generators/` holds one Nx generator per layer. The claimed packet
+prints the exact command for its layer:
 
 ```bash
 nx g ./tools/generators:schema     --module=<module> --fields='<name:type,...>'
@@ -28,40 +23,32 @@ with. A `string` field takes an optional length in parentheses
 (`title:string(500)`), threaded to both the Drizzle `varchar` and the Zod
 `.max()` so the two cannot disagree; omitted, it is 255. Check every
 length against the intent's own rules in the packet's **RELEVANT RULES** —
-a rule like "at most 500 characters" is the field list's business, not
-the authored delta's, and a Zod bound that outruns its column surfaces as
-a driver error at the database rather than a 400 at the boundary.
+a Zod bound that outruns its column surfaces as a driver error at the
+database rather than a 400 at the boundary.
 
 `--toggleField` names a boolean field from the schema to expose as a
 toggle, and is passed to `contract`, `service`, `controller`, and `hook`
 alike — one flag, four layers, so the route, the domain method, the
 handler, and the mutation are generated from one source. The toggle is
 server-side by construction: `POST /<module>/:id/toggle` carries no body,
-and the service reads the current value and flips it inside the same
-transaction its `update` uses. The client sends only the id, so a stale
-cached row cannot overwrite a newer state — which is exactly what
-computing the new value on the client would do, losing one of any two
-flips that raced. Note that `@ts-rest/core` generates no `body` parameter
+and the service flips the current value inside the transaction its
+`update` uses, so a stale cached row cannot overwrite a newer state.
+`@ts-rest/core` generates no `body` parameter
 for a `c.noBody()` route: the call is `client.toggle({ params: { id } })`,
 and passing `body: undefined` is a compile error.
 
-Each generator lands the whole conventional shape of its layer in one
-deterministic step — the package shell (`package.json`, `tsconfig*.json`,
-`vitest.config.mts`, `src/index.ts`) where the layer creates one, the
-`nx.tags` pair `packages/config/eslint-base.js`'s `depConstraints` keys
-on, the port-discipline file suffixes lint checks for, the Nest module
-and controller pair with `@Controller()` left bare (the ts-rest contract
-already encodes full route paths), and every barrel export the new files
-need. Hand-copying a sibling module's files invites exactly the drift
-`hedgehog verify`'s lint step then has to catch: missing tags, missing
-project references, a doubled route prefix.
+Each generator lands its layer's whole conventional shape: the package
+shell where the layer creates one, the `nx.tags` pair `eslint-base.js`'s
+`depConstraints` keys on, the port-discipline file suffixes lint checks,
+the Nest module and controller pair with `@Controller()` left bare (the
+ts-rest contract already encodes full route paths), and every barrel
+export. A hand-copied sibling module drifts: missing tags, missing project
+references, a doubled route prefix.
 
-What the generator lands is the layer's skeleton, not the layer. Author
-the entity-specific delta on top: the module's business rules in
-`service`, its domain-error mapping in `controller`, and — for `screen`,
-which is skeleton-only by design — the layout, information hierarchy, and
-interaction pattern from `ux-planner`'s rationale, over the placeholders
-the generator leaves for the list, filter shell, empty state, and form.
+What the generator lands is the skeleton. Author the entity-specific delta
+on top: business rules in `service`, domain-error mapping in `controller`,
+and for `screen` (skeleton-only) the layout and interaction pattern from
+`ux-planner`'s rationale.
 
 Registration inside `apps/api` is automatic and stays that way:
 `apps/api/src/app/feature-modules.ts` globs
@@ -79,34 +66,25 @@ The root page is the same: `apps/web/src/app/page.tsx` renders whatever
 edit either the root page or the generated file to add a link.
 
 **A new package needs wiring into the workspace before `hedgehog verify`
-runs on it.** A package that exists on disk isn't yet part of the
-workspace:
+runs on it.**
 
 ```bash
 pnpm install          # link the new workspace:* deps
 pnpm nx sync          # regenerate TypeScript project references
 ```
 
-`pnpm-workspace.yaml` already globs `packages/*`, `apps/*` and `libs/*/*`,
-so a package under any of those needs no edit there. This is the common
-case, not an edge case: any layer that is the first arrival in a package
-(`contract`, `hook`, each module's `repository` and `service`) or that
-wires a new package into an existing one (`controller`, adding the
-module's `contracts`/`repository`/`service` packages to `apps/api`) needs
-it — on a module's first pass through Phase A/B that is most of the
-layers, not an occasional one. See [first arrival in a
-package](first-arrival.md) for the scope-widening override this same
-situation needs.
+`pnpm-workspace.yaml` already globs `packages/*`, `apps/*` and
+`libs/*/*`. Any layer that is the first arrival in a package (`contract`,
+`hook`, each module's `repository` and `service`) or wires a new package
+into an existing one (`controller`) needs this, which on a module's first
+pass is most layers. See [first arrival in a package](first-arrival.md)
+for the scope-widening override the same situation needs.
 
-The building agent runs `pnpm install` / `pnpm nx sync` and reports back
-which shared files changed (typically `pnpm-lock.yaml`, root
-`tsconfig.json`, and — on a `controller` layer — `apps/api/package.json`,
-`apps/api/tsconfig.app.json`), because it has the shell access to run
-them, but it never commits: no agent reporting success moves a task or
-touches git, only `hedgehog verify`'s passing exit code does. Committing
-those shared files is the orchestrating session's job, done between
-dispatch and `hedgehog verify` on every layer where the agent flagged a
-change: expect it, don't wait to be reminded.
+The building agent runs both and reports which shared files changed
+(typically `pnpm-lock.yaml`, root `tsconfig.json`, and on a `controller`
+layer `apps/api/package.json` and `apps/api/tsconfig.app.json`). It never
+commits. The orchestrating session commits those files between dispatch
+and `hedgehog verify` on every layer where the agent flagged a change:
 
 ```bash
 git add pnpm-lock.yaml tsconfig.json   # plus apps/*/package.json,
@@ -115,12 +93,8 @@ git add pnpm-lock.yaml tsconfig.json   # plus apps/*/package.json,
 git commit -m "chore(workspace): sync project references"
 ```
 
-These files are mechanically derived by `pnpm install` and `pnpm nx
-sync`, not authored content, and sit outside every module-scoped layer's
-scope — they belong to no layer, and no override covers them. Committing
-them separately, before `hedgehog verify` runs, keeps the layer's own
-commit exactly the layer.
-
-This is the orchestrating session's step rather than a verify post-step
-on purpose: `hedgehog verify` gates the tree it's handed, and a gate that
-mutates that tree would manufacture the scope violation it then reports.
+They are derived by `pnpm install` and `pnpm nx sync` and sit outside
+every layer's scope, so no override covers them; committing them before
+`hedgehog verify` keeps the layer's commit exactly the layer. The step
+belongs to the orchestrating session because a verify post-step that
+mutated the tree would manufacture the scope violation it then reports.
