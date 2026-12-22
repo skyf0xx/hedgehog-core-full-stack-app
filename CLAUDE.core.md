@@ -52,7 +52,8 @@ Nx monorepo · pnpm · **NestJS** (all domain logic + DB access) · **Drizzle**
 (+ `drizzle-zod`) · **PostgreSQL** · **Docker Compose** (local Postgres,
 every host OS) · Railway · **ts-rest** contracts · **Zod** validation ·
 **TanStack Query** hooks · **Next.js** + ShadCN + Tailwind (web, UI only) ·
-Pino logging · Vitest + Playwright (tests) · Conventional Commits +
+`sharp` via `tools/brand-assets.mjs` (favicon, apple-touch icon, 1200x630
+`og-image.png`; `pnpm brand-assets`) · Pino logging · Vitest + Playwright (tests) · Conventional Commits +
 commitlint + lefthook · Sentry.
 
 **Add-ons** — each on or off per project, decided at planning intake and
