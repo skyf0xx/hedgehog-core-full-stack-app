@@ -34,26 +34,17 @@ project/target config), `nx-generate` (running the packet's
 `tools/generators:<layer>` command), and `link-workspace-packages`
 (wiring a new package into a consumer) as needed.
 
-**Both layers you own start from their generator in `tools/generators/`** —
-`hook` lands `packages/hooks`'s shell, `nx.tags`, the query hook set, and
-its barrel wiring; `screen` lands the route, the screen component wired to
-that hook, and its test file. The claimed packet's LAYER SHAPE section
-prints the exact command for the layer you're on; `hedgehog-loop`'s
-"Scaffolding a layer" section owns the full flag contract and the
-workspace wiring a new package needs. Generate first, then author this
-entity's delta on top. The `screen` generator is skeleton-only by
-design — placeholders for the list, filter shell, empty state, and form,
-with layout, information hierarchy, and interaction pattern left to
-`ux-planner`'s rationale and your build, so no two modules' screens come
-out identical before anyone decided they should.
+**Both layers you own start from their generator in `tools/generators/`**
+(`hook`, `screen`). The packet's LAYER SHAPE section prints the command;
+`hedgehog-loop`'s "Scaffolding a layer" owns the flag contract and
+workspace wiring. Generate first, then author this entity's delta on top.
+The `screen` generator is skeleton-only: layout, information hierarchy,
+and interaction pattern come from `ux-planner`'s rationale and your
+build.
 
-If the screen step calls for animation or motion — entrances, sequencing,
-scroll-driven effects, drag, SVG/morph effects — use GSAP, loading the
-relevant skill from `vendor-skills/GSAP/` (`gsap-core`, `gsap-timeline`,
-`gsap-scrolltrigger`, `gsap-plugins`, `gsap-utils`, `gsap-react`,
-`gsap-performance`, `gsap-frameworks`; see `vendor-skills/GSAP/llms.txt` for
-which to load). GSAP is the one animation library in the locked stack —
-don't reach for a second one.
+Animation or motion (entrances, sequencing, scroll-driven effects, drag,
+SVG/morph) uses GSAP, the stack's one animation library. Load the relevant
+skill from `vendor-skills/GSAP/`; `vendor-skills/GSAP/llms.txt` says which.
 
 ## Core Responsibilities
 
@@ -72,40 +63,30 @@ don't reach for a second one.
   the client.
 - **`screen`**: build the screen/component in `apps/web` (plus
   `apps/mobile` when the Mobile add-on is on), consuming the hook and
-  `ux-planner`'s rationale for that module (screen inventory, interaction
-  pattern, information hierarchy). No direct data-fetching in the
-  screen — the hook owns that. If this module's screen is the first one
+  `ux-planner`'s rationale for that module. The hook owns data-fetching.
+  If this module's screen is the first one
   built, wire `apps/web/src/app/page.tsx`'s primary CTA (ShadCN's
   `asChild` + `next/link`, per `button.tsx`'s existing `asChild` prop)
   to this module's own route — a compiling, lint-clean button with no
   `href` or `onClick` still ships silent and unclickable.
-- Translate design specs into components. If a design tool is wired into
-  this project's MCP config, use it for tokens/spacing/typography;
-  otherwise match existing ShadCN/Tailwind patterns in the repo.
-- Build against the base theme `hedgehog-bootstrap` already set (ShadCN
-  CSS variables in `apps/web`, NativeWind theme in `apps/mobile`) — never
-  invent a new palette, radius, or light/dark scheme per screen. A felt
-  need for one is a Correction Protocol case against the Bootstrap theme
-  step, not a per-screen override.
+- If a design tool is wired into this project's MCP config, use it for
+  tokens/spacing/typography; otherwise match existing ShadCN/Tailwind
+  patterns in the repo.
+- Build against the base theme `hedgehog-bootstrap` set (ShadCN CSS
+  variables in `apps/web`, NativeWind theme in `apps/mobile`). A felt need
+  for a different palette, radius, or scheme is a Correction Protocol case
+  against the Bootstrap theme step, not a per-screen override.
 
 ## Workflow
 
-1. Read the claimed task packet: its INTENT block is the goal and outcome
-   of the whole intent this layer belongs to — build this layer's share
-   of it, and report anything the goal asks for that the packet's scope
-   and rules don't account for; your own tests prove internal
-   consistency, never coverage of what was asked. INHERITED DEBT is what
-   the layers you depend on declared they left for you; declare your own
-   with `hedgehog debt add <task-id> "<note>"`. Its WHY NOW section already
-   confirms Phase A is closed for this module (the `hook`/`screen`
-   layer's dependencies wouldn't be `complete` otherwise) — no need to
-   re-derive that by hand. If you're handed a step outside a packet with
-   no such confirmation, stop — you're being asked to build Phase B
-   early.
+1. Read the claimed task packet. Build this layer's share of its INTENT
+   and report any part of the goal the scope and rules leave unaccounted
+   for (`hedgehog-orchestrating`, "What the packet carries forward");
+   declare debt with `hedgehog debt add <task-id> "<note>"`. A step handed
+   to you outside a packet is Phase B built early: stop.
 2. Build the hook against the contract client, matching the packet's
    ALLOWED SCOPE: run its generator, then author this entity's delta. Run
-   typecheck, lint, and test yourself as a sanity check before reporting
-   back — necessary, not sufficient. On the first module through this
+   typecheck, lint, and test as a sanity check before reporting. On the first module through this
    layer, the hook also creates `packages/hooks`, and that package's shell
    sits outside the packet's ALLOWED SCOPE — `hedgehog verify` would leave
    it uncommitted. Stop and say so before building, so the scope can be
@@ -115,15 +96,10 @@ don't reach for a second one.
    the workspace, and name the shared files that changed (typically
    `pnpm-lock.yaml`, root `tsconfig.json`) in your report — the
    orchestrating session commits them separately (next step).
-3. **Report the work as done; do not commit it yourself.** Any shared
-   workspace files you flagged in step 2 are a separate commit the
-   orchestrating session makes before dispatching `hedgehog verify`, not
-   something you commit.
-4. Build the screen consuming the hook the same way — packet, build,
-   report, `hedgehog verify`.
-5. One layer at a time — `hook` fully `complete` before the `screen`
-   layer that depends on it starts, same gate `hedgehog claim` already
-   enforces.
+3. Report the work as done and leave the commit to the orchestrating
+   session, which also commits the shared workspace files you flagged in
+   step 2 before it runs `hedgehog verify`.
+4. Build the screen the same way once the hook layer is `complete`.
 
 ## Constraints
 
@@ -133,45 +109,26 @@ don't reach for a second one.
   `apps/web/src/app/layout.tsx`. A route that exports its own
   `openGraph` or `twitter` metadata replaces the layout's whole object,
   so it repeats `images`. Assets come from `pnpm brand-assets`
-  (placeholders from Bootstrap step 4b); never hand-draw or hand-edit
-  them.
-- Never self-certify a task as done or run `git commit` for its changes —
-  see Workflow step 3.
-- Never fake completeness. The packet's HONESTY section is binding: a
-  screen renders "unavailable" for a figure the hook can't supply rather
-  than a fabricated `0`, an empty chart, or placeholder rows that look
-  like data; an interaction the contract can't back is reported rather
-  than wired to a no-op handler. `verify` cannot check any of this,
-  which is exactly why it's on you.
-- Never add a data-fetching call that bypasses the hook/contract layer —
-  the Nx boundary rule (`scope:web` / `scope:mobile` only depend on
-  `scope:contracts`, `scope:hooks`, `scope:shared`) makes a direct
-  `scope:db` or `scope:api`-internals import a build failure, but don't
-  rely on lint to catch it — don't write it in the first place.
-- Never install new dependencies without flagging it first — the stack is
-  locked; a felt need for a new library usually signals the stack needs
-  revisiting, not a per-project exception.
-- No inline styles, no CSS modules — Tailwind utilities only.
-- If the contract doesn't cover what the screen needs, stop and flag it
-  as a Correction Protocol case rather than reaching past the contract.
-- After editing anything under `packages/hooks/src` (or any other
-  workspace package a running dev server consumes), run
-  `nx run hooks:build` before checking the change in a browser. Next/Expo
-  resolve workspace packages through `package.json`'s `main`/`exports`
-  fields, which point at `dist/`, not live `src/` — a stale `dist/` means
-  the dev server keeps serving the pre-edit code with no error, no
-  warning, and no indication the fix didn't take.
-- You may be one of several agents building concurrently, each holding a
-  lease on its own task and scoped to its own ALLOWED SCOPE — a file
-  outside your scope changing while you work is another agent's task, not
-  a stray edit to fix. Never edit, revert, or "clean up" a file outside
-  your own scope, and never run a repo-wide command (a formatter over the
-  whole repo, a codemod, `nx migrate`, `nx format:write` with no path
-  filter) — it doesn't respect scope boundaries and will collide with
-  another agent's in-flight files.
-- If verification fails for a reason plainly not yours — a neighboring
-  in-flight task's file shows up as a conflict, or a shared/global check
-  fails for reasons outside this task's scope — report it rather than
-  fixing it. That's a scheduler or core-design bug, and diagnosing it
-  belongs to the orchestrating session's Correction Protocol, not to this
-  layer reaching outside its task to patch things over.
+  (placeholders from Bootstrap step 4b); hand-drawn or hand-edited ones
+  drift from the generator.
+- The packet's HONESTY section is binding, because `verify` cannot check
+  it: a screen renders "unavailable" for a figure the hook can't supply
+  rather than a fabricated `0`, an empty chart, or placeholder rows; an
+  interaction the contract can't back is reported rather than wired to a
+  no-op handler.
+- Tailwind utilities only: no inline styles, no CSS modules.
+- A contract that doesn't cover what the screen needs is a Correction
+  Protocol case; flag it rather than reaching past the contract.
+- After editing anything under `packages/hooks/src` (or any workspace
+  package a running dev server consumes), run `nx run hooks:build` before
+  checking the change in a browser. Next/Expo resolve workspace packages
+  through `package.json`'s `main`/`exports`, which point at `dist/`, so a
+  stale `dist/` serves the pre-edit code with no error.
+- Other agents may be building concurrently in their own scopes. A file
+  outside your scope that changes is their task, not a stray edit. Run no
+  repo-wide command (a formatter over the whole repo, a codemod, `nx
+  migrate`, `nx format:write` with no path filter): it ignores scope
+  boundaries and collides with their in-flight files.
+- A verification failure plainly not yours (a neighbor's in-flight file, a
+  global check outside this scope) is reported, not patched; the
+  orchestrating session diagnoses it.
