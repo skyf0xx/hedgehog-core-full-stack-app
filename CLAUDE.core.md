@@ -11,15 +11,10 @@ else.
 (Auth/Queue/Mobile, each on or off) — check it before assuming any
 add-on's infra exists.
 
-### The skills — invoke these, don't improvise
+### The skills
 
-The discipline is packaged as skills. Use them; don't reconstruct their
-steps from memory:
 
-- **`hedgehog-loop`** — every unit of work once bootstrapped: `hedgehog
-  claim` reserves the packet for one ready layer (`hedgehog next` previews
-  it read-only, without reserving), build exactly one, gate it via
-  `hedgehog verify`, which commits it on a pass. Cites
+- **`hedgehog-loop`** — every unit of work once bootstrapped. Cites
   `hedgehog-orchestrating` for the claim/verify cycle and the Correction
   Protocol, and holds this core's layer conventions and phase checks.
   Invoke it at the start of any build session and for "what's next".
@@ -29,19 +24,14 @@ steps from memory:
   Queue, Mobile) planning intake turned on. Skip if `nx.json` already
   exists.
 <!-- hedgehog:bootstrap-only end -->
-- **`conventional-commits`** — when a change spans several steps in one
-  working-tree pass and needs splitting back into per-step commits (mainly
-  Correction Protocol cleanups).
+- **`conventional-commits`** — splits a multi-step working-tree pass back
+  into per-step commits (mainly Correction Protocol cleanups).
 
-### The agents — delegate the judgment calls
+### The agents
 
-`backend-eng` builds each module's Phase A layers (schema → contract →
-repository → service → controller → queue?), one `hedgehog claim`ed
-packet at a time, gated by `hedgehog verify`. `front-end-eng` builds
-each module's Phase B layers (hook, screen) from `ux-planner`'s
-rationale, the same way. See `hedgehog-loop` for exactly which agent
-owns which layer and the claim/verify sequencing — that skill is the
-source, not restated here.
+`backend-eng` builds each module's Phase A layers and `front-end-eng` its
+Phase B layers (hook, screen) from `ux-planner`'s rationale, each from a
+claimed packet. `hedgehog-loop` owns which agent builds which layer.
 
 ## The constants (do not deviate)
 
@@ -66,14 +56,14 @@ actual picks rather than assuming any of these are present:
 | Queue | BullMQ + Redis, `apps/worker`, a `Queue` port/adapter seam |
 | Mobile | Expo + React Native Reusables + NativeWind, `apps/mobile` |
 
-An add-on that's off means the corresponding piece of infra genuinely
-isn't in this codebase — don't write code assuming `packages/auth`,
-`apps/worker`, or `apps/mobile` exist without checking
-`.hedgehog/addons.yaml` first.
+An add-on that's off means its infra isn't in this codebase: check
+`.hedgehog/addons.yaml` before assuming `packages/auth`, `apps/worker`, or
+`apps/mobile` exist.
 
-Don't substitute libraries, in core or in whichever add-ons are on. If a
-package or generator name changed upstream, verify against current docs
-before running — don't swap in a different library.
+The stack is locked, in core and in whichever add-ons are on. A package
+or generator name that changed upstream is verified against current docs,
+and a felt need for a new library is a stack question to flag first, not a
+per-project exception.
 
 ### Layout
 
@@ -111,16 +101,12 @@ docs/
 - **Backend before frontend.** Phase A (schema → contract → repository →
   service → controller → queue?) closes for a module before Phase B
   (hooks → screen) opens. Enforced by the CI phase gate.
-- **Sequential within a phase.** A step starts only once the previous one
-  compiles and passes tests.
-- **One step = one commit**, in the exact Conventional Commit format each
-  layer's `commit` field carries (`hedgehog core show`). A commit that fails typecheck/lint/test does not happen
-  (lefthook gate).
-- **Fix wrong steps at the source** via the Correction Protocol — never a
-  downstream workaround.
+- **One step = one commit**, in the Conventional Commit format each
+  layer's `commit` field carries (`hedgehog core show`). A commit that
+  fails typecheck/lint/test does not happen (lefthook gate).
 - **Local Postgres always runs through `docker-compose.yml`**, on every
   host OS, regardless of add-ons; Redis joins it only if the Queue add-on
-  is on. Never a natively-installed Postgres or Redis, even to match a
+  is on. No natively-installed Postgres or Redis, even to match a
   contributor's existing local setup.
 - **`packages/config` is the single source** for shared config. A per-app
   override request means fix the base config, not add an override.
