@@ -4,17 +4,10 @@ Open this file when `.hedgehog/addons.yaml` turns the Mobile add-on on.
 
 ### 3. `apps/mobile` — Expo shell *(Mobile add-on only)*
 
-Skip this step entirely if Mobile isn't on for this project (check
-`.hedgehog/addons.yaml`) — don't scaffold speculative infra. If skipped,
-say so plainly and move on — same pattern as Auth (step 1) and Queue
-(step 2) when their add-on is off.
-
 Mobile's packages are pinned in `addon-versions.json` at the workspace
-root, not named inline here and not declared in root `package.json` —
-Expo pulls a native build matrix that has no business in a project that
-never scaffolds `apps/mobile`. Read every version from that file rather
-than typing one, so this step installs what the core was last gated
-against:
+root rather than root `package.json`, since Expo's native build matrix has
+no place in a project without `apps/mobile`. Read each version from that
+file so this step installs what the core was last gated against:
 
 ```bash
 NX_EXPO=$(node -p "require('./addon-versions.json').mobile['@nx/expo']")
@@ -30,55 +23,42 @@ npx "@react-native-reusables/cli@$RNR" init
 npx "@react-native-reusables/cli@$RNR" add button text
 ```
 
-`-w` is required: this is a pnpm workspace, and an add without it fails
-with `ERR_PNPM_ADDING_TO_ROOT` rather than installing.
+`-w` is required in a pnpm workspace (`ERR_PNPM_ADDING_TO_ROOT`).
 
 `@nx/expo:app` generates `apps/mobile/src/test-setup.ts` with an untyped
-`defineGlobal` helper, which is a `TS7006` error under the core's
-`strict: true` base tsconfig — `mobile:typecheck` fails on a fresh
-scaffold until it is annotated:
+`defineGlobal` helper, a `TS7006` error under `strict: true`, so
+`mobile:typecheck` fails until it is annotated:
 
 ```ts
 const defineGlobal = (name: string, value: unknown) => {
 ```
 
 Make that edit before the step's commit. `nx-migrate.yml`'s add-on gate
-applies the same annotation, so the day `@nx/expo` ships the types both
-stop being needed together.
+applies the same annotation, so both stop being needed when `@nx/expo`
+ships the types.
 
-`@nx/expo`'s pin is byte-identical to every other `@nx/*` entry in root
-`package.json` — Nx requires its plugin matrix to be version-identical,
-and a mismatch fails at generator time with a resolution error rather
-than at install. If the pin and the `@nx/*` entries have drifted apart,
-stop and fix `addon-versions.json` rather than installing anyway.
+`@nx/expo`'s pin is identical to every other `@nx/*` entry in root
+`package.json`; Nx needs a version-identical plugin matrix and a mismatch
+fails at generator time. If they have drifted, fix `addon-versions.json`.
 
-`@nx/expo:app`'s own default for `--unitTestRunner` is `none` — pass it
-explicitly, or `apps/mobile` has no `test` target at all and the `screen`
-layer's verify command below fails on a missing target rather than a
-real test.
+`@nx/expo:app` defaults `--unitTestRunner` to `none`. Pass it, or
+`apps/mobile` has no `test` target and the `screen` layer's verify fails on
+a missing target.
 
-React Native Reusables ships as a CLI, same copy-you-own-the-code model
-as `apps/web`'s ShadCN setup, not a plain npm dependency: `init` wires
-NativeWind and the `@/*` path alias into `apps/mobile/tsconfig.json`
-(matching `apps/web`'s own `components.json` alias); `add` copies the
-named components' source into `apps/mobile/src/components/ui/`. `button`
-and `text` are the two the `screen` generator's mobile output imports —
-add any further components `front-end-eng` needs the same way, per
-module, as it builds, at the same pinned CLI version.
+React Native Reusables is a copy-you-own-the-code CLI like `apps/web`'s
+ShadCN: `init` wires NativeWind and the `@/*` alias into
+`apps/mobile/tsconfig.json`; `add` copies component source into
+`apps/mobile/src/components/ui/`. `button` and `text` are what the
+`screen` generator's mobile output imports; `front-end-eng` adds others the
+same way at the same pinned CLI version.
 
-Edit `init`'s generated theme (`tailwind.config.js` colors, light/dark)
-to match `apps/web`'s base theme (landed by
-`hedgehog-bootstrap-full-stack-app-core`) rather than its own default
-palette — one visual identity across platforms, set once here rather
-than drifting per-screen. Tag: `scope:mobile`.
-
-`packages/config/eslint-base.js` already ships the `scope:mobile`
-`depConstraints` entry — nothing to add there.
+Edit `init`'s generated theme (`tailwind.config.js` colors, light/dark) to
+match `apps/web`'s base theme, so one identity spans platforms. Tag:
+`scope:mobile`. `eslint-base.js` already ships its `depConstraints` entry.
 
 **Set the `screen` generator's platform default to both.** The generator
-ships defaulting to `web` alone — this is the one Bootstrap step that
-knows `apps/mobile` exists, so it's where the default widens. Add a
-`generators` entry to root `nx.json`:
+defaults to `web`; this step widens it. Add a `generators` entry to root
+`nx.json`:
 
 ```json
 "generators": {
@@ -88,13 +68,12 @@ knows `apps/mobile` exists, so it's where the default widens. Add a
 }
 ```
 
-so every module's `screen` layer task runs the generator against both
-platforms without each dispatch having to pass `--platforms` by hand.
+so every module's `screen` task runs against both platforms without a
+`--platforms` flag.
 
 **Extend the `screen` layer in root `core.yaml` to cover mobile.** The
-shipped layer is web-only, because `apps/mobile` exists only on a project
-that ran this step — which is now. This step is the one place that knows
-both that the Nx `mobile` project exists and that its test target is real:
+shipped layer is web-only because `apps/mobile` exists only after this
+step:
 
 ```yaml
   - id: screen
@@ -110,20 +89,16 @@ both that the Nx `mobile` project exists and that its test target is real:
     commit: "feat({module}): screen"
 ```
 
-The third scope entry is the mobile route file itself: Expo Router only
-resolves routes under `src/app/`, so `screen`'s mobile output has a thin
-route re-export there (mirroring `apps/web`'s own `page.tsx`) alongside
-the screen/form/spec under `src/{module}/`. Both paths need to be in
-scope, or `hedgehog verify` flags the route file as an unscoped write on
-every module.
+The third scope entry is the mobile route file: Expo Router resolves
+routes only under `src/app/`, so the mobile output has a thin route
+re-export there beside the screen/form/spec under `src/{module}/`. Both
+paths are in scope or `hedgehog verify` flags the route file on every
+module. The commit message drops the `-web` suffix because the layer now
+covers both platforms.
 
-The commit message drops the `-web` suffix here because the layer now
-covers both platforms, not just web.
-
-Then run `hedgehog plan --recompile`. `planner` already compiled every
-module's tasks before handing over, so the edit reaches the not-yet-started
-`screen` tasks only through a recompile — `hedgehog status`'s DRIFT section
-names them until it runs. Show the recompile output: it should list one
-updated `*-SCREEN` task per module and skip nothing.
+Then run `hedgehog plan --recompile`: `planner` compiled every module's
+tasks already, so the edit reaches not-yet-started `screen` tasks only that
+way (`hedgehog status`'s DRIFT section names them until it runs). Show the
+output: one updated `*-SCREEN` task per module, nothing skipped.
 
 Commit: `feat(mobile): expo shell + base theme`
