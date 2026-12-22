@@ -5,10 +5,7 @@ description: 'Link workspace packages in the Hedgehog pnpm monorepo. USE WHEN: (
 
 # Link Workspace Packages
 
-Adapted from Nx's stock workspace-linking skill for this core's own
-package names — plain, unscoped (`db`, `contracts`, `hooks`, `config`,
-plus each module's `libs/<module>/repository` and
-`libs/<module>/service`), not `@org/*`-scoped.
+Package names are plain and unscoped (`db`, `contracts`, `hooks`, `config`, each module's `libs/<module>/repository` and `libs/<module>/service`), not `@org/*`.
 
 Add dependencies between packages in the workspace using pnpm's `workspace:` protocol — symlinks are only created when a dependency is explicitly declared this way.
 
@@ -32,15 +29,8 @@ Add dependencies between packages in the workspace using pnpm's `workspace:` pro
    { "dependencies": { "<module>-service": "workspace:*" } }
    ```
 
-4. Verify the symlink was created in the consumer's `node_modules/<package>`
+4. Verify the symlink in the consumer's `node_modules/<package>`.
 
-## Debugging "Cannot find module"
-
-1. Check if the dependency is declared in the consumer's `package.json`
-2. If not, add it using the command above
-3. Run `pnpm install`
-
-## Notes
-
-- pnpm uses strict isolation (no hoisting) — a package must be an explicit dependency to be resolvable, even if it's installed elsewhere in the workspace. This prevents phantom deps.
-- Root `package.json` should have `"private": true` to prevent accidental publish.
+"Cannot find module" means the consumer's `package.json` lacks the
+dependency: add it as above and run `pnpm install`. pnpm does not hoist, so
+a package resolves only when declared explicitly.
